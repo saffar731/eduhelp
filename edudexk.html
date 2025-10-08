@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduDesk - The solution of answers</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom font import and application */
+        
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@100..900&display=swap');
+        body {
+            font-family: 'Poppins', sans-serif;
+            transition: background-color 0.3s ease;
+        }
+        /* Style for the responsive Sidebar */
+        
+        #sidebar {
+            width: 256px;
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            transform: translateX(-100%);
+        }
+        
+        #sidebar.is-open {
+            transform: translateX(0);
+        }
+        /* Desktop Toggle Logic (PC/Large Screens) */
+        
+        @media (min-width: 768px) {
+            #main-content {
+                transition: padding-left 0.3s ease-in-out;
+                padding-left: 256px;
+                padding-top: 5rem;
+            }
+            #sidebar {
+                transform: translateX(0) !important;
+            }
+            .sidebar-closed-desktop #sidebar {
+                transform: translateX(-256px) !important;
+            }
+            .sidebar-closed-desktop #main-content {
+                padding-left: 0;
+            }
+            .sidebar-overlay {
+                display: none;
+            }
+        }
+        /* Custom scrollbar for better appearance */
+        
+        #chat-log-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        #chat-log-container::-webkit-scrollbar-thumb {
+            background-color: #4b5563;
+            border-radius: 4px;
+        }
+        /* === CUSTOM MARKDOWN STYLES (Code Block Fix) === */
+        /* Code blocks for all responses */
+        
+        .prose pre {
+            background-color: #1f2937;
+            padding: 0.75rem;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            border: 1px solid #374151;
+        }
+        /* Code text inside the block */
+        
+        .prose pre code {
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #d1d5db;
+        }
+        
+        .prose p {
+            margin-bottom: 0.5rem;
+        }
+        
+        .prose ul {
+            list-style-type: disc;
+            margin-left: 1.5rem;
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            padding-left: 0;
+        }
+        /* Chat bubble styling for user messages */
+        
+        .message-bubble {
+            word-break: break-word;
+        }
+        /* === END CUSTOM MARKDOWN STYLES === */
+        /* Modal specific styling */
+        
+        .modal {
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            transition: opacity 0.3s ease;
+        }
+        
+        .modal-content {
+            animation: slide-down 0.3s ease-out;
+        }
+        
+        @keyframes slide-down {
+            0% {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        /* Gemini-style navbar */
+        
+        .gemini-navbar {
+            background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+            border-bottom: 1px solid #475569;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .gemini-logo {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        /* Gemini-style chat input */
+        
+        .gemini-input {
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 1.5rem;
+            padding: 0.75rem 1.5rem;
+            transition: all 0.2s ease;
+        }
+        
+        .gemini-input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+        /* Gemini-style message bubbles */
+        
+        .user-bubble {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            border-radius: 1.5rem 1.5rem 0.5rem 1.5rem;
+        }
+        
+        .assistant-bubble {
+            background: #374151;
+            color: #f9fafb;
+            border-radius: 1.5rem 1.5rem 1.5rem 0.5rem;
+        }
+        /* Gemini-style sidebar */
+        
+        .gemini-sidebar {
+            background: #111827;
+            border-right: 1px solid #374151;
+        }
+        /* Gemini-style buttons */
+        
+        .gemini-button {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            color: white;
+            border-radius: 1.5rem;
+            padding: 0.5rem 1.5rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .gemini-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        /* Book logo styling */
+        
+        .book-logo {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+        }
+        /* Settings page styling */
+        
+        .settings-section {
+            background: #1f2937;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #374151;
+        }
+        
+        .settings-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #f9fafb;
+        }
+        
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+        
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .setting-label {
+            font-weight: 500;
+            color: #d1d5db;
+        }
+        
+        .setting-description {
+            font-size: 0.875rem;
+            color: #9ca3af;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #4b5563;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked+.toggle-slider {
+            background-color: #6366f1;
+        }
+        
+        input:checked+.toggle-slider:before {
+            transform: translateX(26px);
+        }
+        /* Prompt generator styling */
+        
+        .prompt-generator-container {
+            background: #1f2937;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #374151;
+        }
+        
+        .prompt-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .prompt-option {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .prompt-option label {
+            font-size: 0.875rem;
+            color: #d1d5db;
+            font-weight: 500;
+        }
+        
+        .prompt-option select,
+        .prompt-option input {
+            background: #111827;
+            border: 1px solid #374151;
+            border-radius: 0.375rem;
+            padding: 0.5rem;
+            color: #f9fafb;
+        }
+        
+        .prompt-option select:focus,
+        .prompt-option input:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+        
+        .generated-prompt {
+            background: #111827;
+            border: 1px solid #374151;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-top: 1rem;
+            position: relative;
+        }
+        
+        .prompt-text {
+            color: #f9fafb;
+            font-family: monospace;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        
+        .copy-button {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: #374151;
+            border: none;
+            border-radius: 0.375rem;
+            padding: 0.25rem 0.5rem;
+            color: #d1d5db;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .copy-button:hover {
+            background: #4b5563;
+            color: white;
+        }
+        
+        .prompt-examples {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .prompt-example {
+            background: #111827;
+            border: 1px solid #374151;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .prompt-example:hover {
+            border-color: #6366f1;
+            transform: translateY(-2px);
+        }
+        
+        .prompt-example h4 {
+            color: #f9fafb;
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .prompt-example p {
+            color: #d1d5db;
+            font-size: 0.75rem;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-900 min-h-screen text-gray-100">
+    <!-- Gemini-style Navbar -->
+    <nav class="gemini-navbar fixed top-0 left-0 right-0 z-40 h-16 flex items-center justify-between px-4 transition-all duration-300">
+        <div class="flex items-center">
+            <button id="sidebar-toggle" class="text-gray-300 hover:text-white focus:outline-none mr-4">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+            </button>
+            <div class="flex items-center space-x-3">
+                <div class="book-logo flex items-center justify-center w-10 h-10 text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                </div>
+                <h1 class="text-xl font-bold gemini-logo">EduDesk</h1>
+            </div>
+        </div>
+        <div id="auth-status-container" class="flex items-center space-x-4">
+        </div>
+    </nav>
+
+    <!-- Gemini-style Sidebar -->
+    <div id="sidebar" class="gemini-sidebar fixed top-0 left-0 h-full z-30 flex flex-col pt-16 shadow-2xl">
+        <nav class="flex-1 overflow-y-auto p-4 space-y-2">
+            <p class="text-xs font-semibold uppercase text-gray-500 px-3 mb-2 tracking-wider">Assistants</p>
+            <div id="assistant-selector" class="space-y-2">
+            </div>
+
+            <p class="text-xs font-semibold uppercase text-gray-500 px-3 mb-2 tracking-wider pt-4 border-t border-gray-800">Chat History</p>
+
+            <button id="new-chat-button" class="w-full flex items-center justify-center px-3 py-2 text-sm font-semibold rounded-lg gemini-button transition duration-200 ease-in-out mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus-circle mr-1"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+                New Chat
+            </button>
+
+            <div id="chat-list-container" class="space-y-1">
+            </div>
+        </nav>
+        <div class="p-4 border-t border-gray-800 text-sm text-gray-500">
+            <div class="flex flex-col space-y-2">
+                <button id="settings-button" class="flex items-center space-x-2 text-gray-400 hover:text-white transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>Settings</span>
+                </button>
+                <button id="prompt-generator-button" class="flex items-center space-x-2 text-gray-400 hover:text-white transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .962 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .963L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.962 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+                    <span>Prompt Generator</span>
+                </button>
+            </div>
+            <div class="mt-4 text-xs">
+                Modern Educational AI
+            </div>
+        </div>
+    </div>
+
+    <div id="sidebar-overlay" class="sidebar-overlay fixed inset-0 bg-black opacity-0 z-20 transition-opacity duration-300 hidden"></div>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="pt-16 p-4 transition-all duration-300">
+        <!-- Chat Interface -->
+        <div id="chat-interface" class="max-w-4xl mx-auto">
+            <div class="bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-2xl ring-1 ring-gray-700 h-[calc(100vh-8rem)] flex flex-col">
+                <h2 id="assistant-title" class="text-2xl font-bold mb-1 flex items-center text-gray-50">
+                </h2>
+                <p id="assistant-description" class="text-gray-400 mb-4 text-sm italic"></p>
+
+                <div id="chat-log-container" class="flex-1 overflow-y-auto space-y-4 pt-4 border-t border-gray-700 mb-4">
+                </div>
+
+                <form id="query-form" class="relative mt-auto">
+                    <div class="flex items-center space-x-2">
+                        <input type="file" id="file-input" class="hidden" multiple accept=".pdf,.doc,.docx,.txt,.csv">
+
+                        <button type="button" id="file-upload-button" class="p-3 text-gray-400 bg-gray-700 rounded-xl hover:bg-gray-600 transition duration-150" title="Attach file (mock feature, complexity removed)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-paperclip"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19"/><line x1="16" x2="16" y1="16" y2="16"/></svg>
+                        </button>
+
+                        <textarea id="query-input" placeholder="Ask your question here..." rows="1" class="flex-1 gemini-input text-gray-100 resize-none shadow-sm disabled:bg-gray-700"></textarea>
+
+                        <button type="submit" id="submit-button" class="px-5 py-3 gemini-button shadow-md focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 transition duration-150 disabled:bg-indigo-400 disabled:cursor-not-allowed">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-send-horizontal"><path d="m3 3 3 9-3 9 19-9Z"/><path d="M6 12h16"/></svg>
+                        </button>
+                    </div>
+
+                    <div id="file-status" class="mt-2 text-sm text-gray-400 flex flex-wrap items-center space-x-2 min-h-[1.5rem] px-1">
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div id="settings-page" class="max-w-4xl mx-auto hidden">
+            <div class="bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-2xl ring-1 ring-gray-700">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-50">Settings</h2>
+                    <button id="back-to-chat-button" class="flex items-center space-x-2 text-gray-400 hover:text-white transition duration-150">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                        <span>Back to Chat</span>
+                    </button>
+                </div>
+
+                <div class="settings-section">
+                    <h3 class="settings-title">Appearance</h3>
+                    <div class="settings-grid">
+                        <div class="setting-item">
+                            <label class="setting-label">Dark Mode</label>
+                            <div class="flex items-center space-x-2">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="dark-mode-toggle" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span class="text-sm text-gray-400">Enabled</span>
+                            </div>
+                            <p class="setting-description">Toggle between light and dark themes</p>
+                        </div>
+                        <div class="setting-item">
+                            <label class="setting-label">Font Size</label>
+                            <select id="font-size-select" class="bg-gray-900 border border-gray-700 rounded-lg p-2 text-gray-100">
+                                <option value="small">Small</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="large">Large</option>
+                            </select>
+                            <p class="setting-description">Adjust the text size throughout the app</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3 class="settings-title">Chat Settings</h3>
+                    <div class="settings-grid">
+                        <div class="setting-item">
+                            <label class="setting-label">Auto-scroll</label>
+                            <div class="flex items-center space-x-2">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="auto-scroll-toggle" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span class="text-sm text-gray-400">Enabled</span>
+                            </div>
+                            <p class="setting-description">Automatically scroll to new messages</p>
+                        </div>
+                        <div class="setting-item">
+                            <label class="setting-label">Message Timestamps</label>
+                            <div class="flex items-center space-x-2">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="timestamps-toggle" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span class="text-sm text-gray-400">Enabled</span>
+                            </div>
+                            <p class="setting-description">Show timestamps on messages</p>
+                        </div>
+                        <div class="setting-item">
+                            <label class="setting-label">Chat History Limit</label>
+                            <select id="history-limit-select" class="bg-gray-900 border border-gray-700 rounded-lg p-2 text-gray-100">
+                                <option value="10">10 conversations</option>
+                                <option value="25" selected>25 conversations</option>
+                                <option value="50">50 conversations</option>
+                                <option value="unlimited">Unlimited</option>
+                            </select>
+                            <p class="setting-description">Maximum number of saved conversations</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3 class="settings-title">Privacy & Data</h3>
+                    <div class="settings-grid">
+                        <div class="setting-item">
+                            <label class="setting-label">Save Chat History</label>
+                            <div class="flex items-center space-x-2">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="save-history-toggle" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                                <span class="text-sm text-gray-400">Enabled</span>
+                            </div>
+                            <p class="setting-description">Store your chat history locally</p>
+                        </div>
+                        <div class="setting-item">
+                            <label class="setting-label">Clear All Data</label>
+                            <button id="clear-data-button" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition duration-150 w-fit">Clear Data</button>
+                            <p class="setting-description">Permanently delete all your chat history and settings</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3 class="settings-title">About</h3>
+                    <div class="space-y-2 text-gray-300">
+                        <p><strong>EduDesk Version:</strong>V1 Solver</p>
+                        <p><strong>Build Date:</strong>Oct 2025</p>
+                        <p><strong>Developed by:</strong> Son of SAMS UDDIN: Safwat Rakhwan</p>
+                        <p class="mt-4 text-sm text-gray-400">EduDesk is an AI-powered educational assistant designed to help students and professionals with various learning needs.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prompt Generator Page -->
+        <div id="prompt-generator-page" class="max-w-4xl mx-auto hidden">
+            <div class="bg-gray-800 p-6 sm:p-8 rounded-2xl shadow-2xl ring-1 ring-gray-700">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-50">AI Prompt Generator</h2>
+                    <button id="back-to-chat-from-prompt-button" class="flex items-center space-x-2 text-gray-400 hover:text-white transition duration-150">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                        <span>Back to Chat</span>
+                    </button>
+                </div>
+
+                <div class="prompt-generator-container">
+                    <h3 class="settings-title">Create Your AI Image Prompt</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="basic-idea-input" class="block text-sm font-medium text-gray-300 mb-2">Basic Idea</label>
+                            <textarea id="basic-idea-input" rows="2" placeholder="Describe what you want to create, e.g., a cat wearing a hat" class="w-full gemini-input text-gray-100 resize-none"></textarea>
+                        </div>
+
+                        <div class="prompt-options">
+                            <div class="prompt-option">
+                                <label for="style-select">Art Style</label>
+                                <select id="style-select" class="bg-gray-900 border border-gray-700 rounded-lg p-2 text-gray-100">
+                                    <option value="photorealistic">Photorealistic</option>
+                                    <option value="digital art">Digital Art</option>
+                                    <option value="oil painting">Oil Painting</option>
+                                    <option value="watercolor">Watercolor</option>
+                                    <option value="anime">Anime</option>
+                                    <option value="cartoon">Cartoon</option>
+                                    <option value="abstract">Abstract</option>
+                                    <option value="minimalist">Minimalist</option>
+                                    <option value="cyberpunk">Cyberpunk</option>
+                                    <option value="fantasy">Fantasy</option>
+                                </select>
+                            </div>
+                            <div class="prompt-option">
+                                <label for="medium-select">Medium</label>
+                                <select id="medium-select" class="bg-gray-900 border border-gray-700 rounded-lg p-2 text-gray-100">
+                                    <option value="digital">Digital</option>
+                                    <option value="photography">Photography</option>
+                                    <option value="painting">Painting</option>
+                                    <option value="drawing">Drawing</option>
+                                    <option value="3d render">3D Render</option>
+                                    <option value="vector">Vector</option>
+                                </select>
+                            </div>
+                            <div class="prompt-option">
+                                <label for="lighting-select">Lighting</label>
+                                <select id="lighting-select" class="bg-gray-900 border border-gray-700 rounded-lg p-2 text-gray-100">
+                                    <option value="natural light">Natural Light</option>
+                                    <option value="studio lighting">Studio Lighting</option>
+                                    <option value="dramatic lighting">Dramatic Lighting</option>
+                                    <option value="soft lighting">Soft Lighting</option>
+                                    <option value="cinematic lighting">Cinematic Lighting</option>
+                                    <option value="golden hour">Golden Hour</option>
+                                    <option value="blue hour">Blue Hour</option>
+                                </select>
+                            </div>
+                            <div class="prompt-option">
+                                <label for="artist-select">Artist Style (Optional)</label>
+                                <select id="artist-select" class="bg-gray-900 border border-gray-700 rounded-lg p-2 text-gray-100">
+                                    <option value="">None</option>
+                                    <option value="van gogh">Van Gogh</option>
+                                    <option value="picasso">Picasso</option>
+                                    <option value="monet">Monet</option>
+                                    <option value="da vinci">Da Vinci</option>
+                                    <option value="dali">Dali</option>
+                                    <option value="warhol">Warhol</option>
+                                    <option value="hokusai">Hokusai</option>
+                                </select>
+                            </div>
+                            <div class="prompt-option">
+                                <label for="color-scheme-select">Color Scheme</label>
+                                <select id="color-scheme-select" class="bg-gray-900 border border-gray-700 rounded-lg p-2 text-gray-100">
+                                    <option value="vibrant">Vibrant</option>
+                                    <option value="pastel">Pastel</option>
+                                    <option value="monochromatic">Monochromatic</option>
+                                    <option value="warm">Warm</option>
+                                    <option value="cool">Cool</option>
+                                    <option value="earth tones">Earth Tones</option>
+                                    <option value="neon">Neon</option>
+                                </select>
+                            </div>
+                            <div class="prompt-option">
+                                <label for="composition-select">Composition</label>
+                                <select id="composition-select" class="bg-gray-900 border border-gray-700 rounded-lg p-2 text-gray-100">
+                                    <option value="close-up">Close-up</option>
+                                    <option value="full shot">Full Shot</option>
+                                    <option value="wide angle">Wide Angle</option>
+                                    <option value="bird's eye view">Bird's Eye View</option>
+                                    <option value="low angle">Low Angle</option>
+                                    <option value="dynamic angle">Dynamic Angle</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-center mt-4">
+                            <button id="generate-prompt-button" class="px-6 py-3 gemini-button shadow-md focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 transition duration-150">
+                                Generate Prompt
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="prompt-results-container mt-6">
+                    <h3 class="settings-title mb-4">Generated Prompt</h3>
+                    <div id="prompt-results" class="generated-prompt">
+                        <div class="prompt-text">Your AI image prompt will appear here...</div>
+                        <button class="copy-button hidden">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            Copy
+                        </button>
+                    </div>
+                </div>
+
+                <div class="prompt-examples-container mt-8">
+                    <h3 class="settings-title mb-4">Prompt Examples</h3>
+                    <div class="prompt-examples">
+                        <div class="prompt-example" data-example="fantasy">
+                            <h4>Fantasy Landscape</h4>
+                            <p>A mystical forest with glowing mushrooms, ancient ruins, and a waterfall that flows upwards, digital art, fantasy style, vibrant colors, magical lighting</p>
+                        </div>
+                        <div class="prompt-example" data-example="cyberpunk">
+                            <h4>Cyberpunk City</h4>
+                            <p>A futuristic cityscape at night with neon lights, flying cars, and towering skyscrapers, cyberpunk style, dramatic lighting, rain-slicked streets</p>
+                        </div>
+                        <div class="prompt-example" data-example="portrait">
+                            <h4>Character Portrait</h4>
+                            <p>A detailed portrait of an elderly wizard with a long beard and intricate robes, holding a glowing staff, oil painting style, Rembrandt lighting</p>
+                        </div>
+                        <div class="prompt-example" data-example="minimalist">
+                            <h4>Minimalist Design</h4>
+                            <p>A simple geometric composition of overlapping circles and triangles in pastel colors, minimalist style, clean lines, soft shadows</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="modal fixed inset-0 z-50 flex items-center justify-center opacity-0 hidden">
+        <div class="modal-content bg-gray-800 p-8 rounded-xl shadow-2xl max-w-sm w-full border border-gray-700">
+            <h3 id="auth-title" class="text-2xl font-bold mb-6 text-gray-50 text-center">Sign In</h3>
+
+            <form id="auth-form" class="space-y-4">
+                <div class="space-y-2">
+                    <label for="auth-email" class="text-sm font-medium text-gray-400">Email Address</label>
+                    <input type="email" id="auth-email" required placeholder="name@example.com" class="w-full p-3 border border-gray-700 bg-gray-900 text-gray-100 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                </div>
+                <div class="space-y-2">
+                    <label for="auth-password" class="text-sm font-medium text-gray-400">Password</label>
+                    <input type="password" id="auth-password" required placeholder="••••••••" class="w-full p-3 border border-gray-700 bg-gray-900 text-gray-100 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150">
+                </div>
+
+                <p id="auth-error" class="text-red-400 text-sm hidden"></p>
+
+                <button type="submit" id="auth-submit-button" class="w-full px-4 py-3 gemini-button shadow-md focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 transition duration-150 disabled:bg-indigo-400">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="mt-6 text-center text-sm text-gray-400">
+                <p>
+                    <span id="auth-toggle-prompt">Don't have an account?</span>
+                    <button id="auth-toggle-button" class="text-indigo-400 hover:text-indigo-300 font-medium ml-1">
+                        Sign Up
+                    </button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === LOCAL AUTH GLOBALS ===
+        const USERS_KEY = '/16182025/edudesk_users';
+        const CURRENT_USER_KEY = '/20182025/edudesk_current_user';
+        const CHAT_HISTORY_KEY = '/2025/edudesk_chat_history'; // New key for chat history
+        let currentUser = null;
+        let isSignUpMode = false;
+
+        // === LLM CONFIGURATION (REQUIRED) ===
+        // NOTE: Replace this with your actual Gemini API Key to make the chat functional
+        const API_KEY = "AIzaSyDa_hETsIslXdMQN2srsKlNmqboQmwGdOQ";
+        const TEXT_MODEL_NAME = "gemini-2.5-flash-preview-05-20";
+        const TEXT_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL_NAME}:generateContent?key=${API_KEY}`;
+        // const IMAGE_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:generateContent?key=${API_KEY}"; // Mocking this for simplicity
+
+        // === ASSISTANT DEFINITIONS ===
+        const ASSISTANTS = {
+            civil: {
+                id: 'civil',
+                name: 'Civil Engineer Helper',
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trowel w-5 h-5"><path d="M11 2h8a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-1"/><path d="m14 6-2 2"/><path d="M4 14v6"/><path d="M8 14v6"/><path d="M12 14v6"/><path d="m2 22 2-2h16l2 2"/></svg>',
+                systemPrompt: "You are a specialized Civil Engineering assistant. Provide accurate, professional, and concise answers related to structural analysis, material science, construction management, fluid mechanics, or environmental engineering principles. Always maintain an objective and authoritative tone. Use Markdown formatting for lists and tables where appropriate.",
+                placeholder: 'What are the steps for designing a simple reinforced concrete beam?',
+                isImageGenerator: false,
+            },
+            school: {
+                id: 'school',
+                name: 'School Studies Helper',
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open w-5 h-5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+                systemPrompt: "You are a helpful School Studies assistant. Provide clear, educational, and engaging explanations for students at various grade levels. Cover subjects like mathematics, science, history, literature, and languages. Use examples and analogies to make complex topics easier to understand. Use Markdown formatting for lists and tables where appropriate.",
+                placeholder: 'Explain the process of photosynthesis in simple terms',
+                isImageGenerator: false,
+            },
+            code: {
+                id: 'code',
+                name: 'Code Explainer',
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-code w-5 h-5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+                systemPrompt: "You are a specialized Code Helper assistant. Provide clear, well-commented, and efficient code snippets in the requested language. If no language is specified, default to Python. Explain the code's logic concisely and offer best practices. **Crucially, use Markdown code blocks (```language ... ```) for all generated code.**",
+                placeholder: 'Write a Python function to calculate the Nth Fibonacci number.',
+                isImageGenerator: false,
+            },
+            image: { // New assistant for Prompt Generator
+                id: 'image',
+                name: 'Image Prompt Generator',
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles w-5 h-5"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .962 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .963L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.962 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>',
+                systemPrompt: "You are a specialized AI image prompt generator. Your task is to craft detailed, descriptive text prompts for generative image models. You do not respond to chat, only generate prompts.",
+                placeholder: 'Describe your image concept for a high-quality AI prompt.',
+                isImageGenerator: true, // Key property to manage UI
+            }
+        };
+
+        // === STATE MANAGEMENT ===
+        let currentAssistant = ASSISTANTS.civil;
+        // chatHistory holds the messages of the *currently active* conversation
+        let currentChatMessages = [];
+        // allChats holds an array of all conversation objects: { id: string, assistantId: string, title: string, messages: [] }
+        let allChats = [];
+        let currentChatId = null;
+        let isSidebarOpen = false;
+        let isDesktopSidebarOpen = true;
+
+        // === DOM ELEMENTS ===
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        const mainContent = document.getElementById('main-content');
+        const assistantSelector = document.getElementById('assistant-selector');
+        const assistantTitle = document.getElementById('assistant-title');
+        const assistantDescription = document.getElementById('assistant-description');
+        const chatLogContainer = document.getElementById('chat-log-container');
+        const queryForm = document.getElementById('query-form');
+        const queryInput = document.getElementById('query-input');
+        const submitButton = document.getElementById('submit-button');
+        const fileUploadButton = document.getElementById('file-upload-button');
+        const fileInput = document.getElementById('file-input');
+        const fileStatus = document.getElementById('file-status');
+        const newChatButton = document.getElementById('new-chat-button');
+        const chatListContainer = document.getElementById('chat-list-container');
+        const authModal = document.getElementById('auth-modal');
+        const authForm = document.getElementById('auth-form');
+        const authEmail = document.getElementById('auth-email');
+        const authPassword = document.getElementById('auth-password');
+        const authSubmitButton = document.getElementById('auth-submit-button');
+        const authTitle = document.getElementById('auth-title');
+        const authTogglePrompt = document.getElementById('auth-toggle-prompt');
+        const authToggleButton = document.getElementById('auth-toggle-button');
+        const authError = document.getElementById('auth-error');
+        const authStatusContainer = document.getElementById('auth-status-container');
+        const settingsButton = document.getElementById('settings-button');
+        const promptGeneratorButton = document.getElementById('prompt-generator-button');
+        const settingsPage = document.getElementById('settings-page');
+        const promptGeneratorPage = document.getElementById('prompt-generator-page');
+        const chatInterface = document.getElementById('chat-interface');
+        const backToChatButton = document.getElementById('back-to-chat-button');
+        const backToChatFromPromptButton = document.getElementById('back-to-chat-from-prompt-button');
+        const generatePromptButton = document.getElementById('generate-prompt-button');
+        const basicIdeaInput = document.getElementById('basic-idea-input');
+        const promptResults = document.getElementById('prompt-results');
+        const promptText = promptResults.querySelector('.prompt-text');
+        const copyButton = promptResults.querySelector('.copy-button');
+
+        // === INITIALIZATION ===
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Lucide icons
+            lucide.createIcons();
+
+            // Initialize authentication
+            initializeAuth();
+
+            // Initialize chat history and assistants
+            loadAllChats();
+            initializeAssistants();
+
+            // Set up initial chat or switch to the new assistant
+            const firstAssistantId = Object.keys(ASSISTANTS)[0];
+            switchAssistant(ASSISTANTS[firstAssistantId], true); // true to skip chat clearing/re-initialization on first load
+
+            // Initialize event listeners
+            initializeEventListeners();
+
+            // Initialize settings
+            initializeSettings();
+
+            // Initialize prompt generator
+            initializePromptGenerator();
+        });
+
+        // === AUTHENTICATION FUNCTIONS (UNCHANGED) ===
+        function initializeAuth() {
+            // Check if user is already logged in
+            const storedUser = localStorage.getItem(CURRENT_USER_KEY);
+            if (storedUser) {
+                currentUser = JSON.parse(storedUser);
+                updateAuthUI();
+                return;
+            }
+
+            // Show auth modal if no user is logged in
+            setTimeout(() => {
+                showAuthModal();
+            }, 500);
+        }
+
+        function showAuthModal() {
+            authModal.classList.remove('hidden');
+            setTimeout(() => {
+                authModal.classList.add('opacity-100');
+            }, 10);
+        }
+
+        function hideAuthModal() {
+            authModal.classList.remove('opacity-100');
+            setTimeout(() => {
+                authModal.classList.add('hidden');
+            }, 300);
+        }
+
+        function toggleAuthMode() {
+            isSignUpMode = !isSignUpMode;
+            if (isSignUpMode) {
+                authTitle.textContent = 'Sign Up';
+                authSubmitButton.textContent = 'Sign Up';
+                authTogglePrompt.textContent = 'Already have an account?';
+                authToggleButton.textContent = 'Sign In';
+            } else {
+                authTitle.textContent = 'Sign In';
+                authSubmitButton.textContent = 'Sign In';
+                authTogglePrompt.textContent = 'Don\'t have an account?';
+                authToggleButton.textContent = 'Sign Up';
+            }
+            authError.classList.add('hidden');
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const email = authEmail.value.trim();
+            const password = authPassword.value.trim();
+
+            if (!email || !password) {
+                showAuthError('Please fill in all fields');
+                return;
+            }
+
+            if (isSignUpMode) {
+                signUp(email, password);
+            } else {
+                signIn(email, password);
+            }
+        }
+
+        function signUp(email, password) {
+            // Get existing users from localStorage
+            const users = JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+
+            // Check if user already exists
+            if (users[email]) {
+                showAuthError('User with this email already exists');
+                return;
+            }
+
+            // Create new user
+            users[email] = {
+                email,
+                password, // In a real app, this should be hashed
+                createdAt: new Date().toISOString()
+            };
+
+            // Save users to localStorage
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
+
+            // Auto sign in the new user
+            signIn(email, password);
+        }
+
+        function signIn(email, password) {
+            // Get existing users from localStorage
+            const users = JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+
+            // Check if user exists and password matches
+            if (!users[email] || users[email].password !== password) {
+                showAuthError('Invalid email or password');
+                return;
+            }
+
+            // Set current user
+            currentUser = users[email];
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(currentUser));
+
+            // Update UI and hide modal
+            updateAuthUI();
+            hideAuthModal();
+
+            // Re-initialize chat history now that a user is logged in
+            loadAllChats();
+            renderChatList();
+        }
+
+        function signOut() {
+            currentUser = null;
+            localStorage.removeItem(CURRENT_USER_KEY);
+            // Clear chat history related to the user
+            allChats = [];
+            currentChatMessages = [];
+            currentChatId = null;
+            saveAllChats(); // Persist the empty list
+            clearChatLog();
+            renderChatList();
+
+            updateAuthUI();
+            showAuthModal();
+        }
+
+        function showAuthError(message) {
+            authError.textContent = message;
+            authError.classList.remove('hidden');
+        }
+
+        function updateAuthUI() {
+            if (currentUser) {
+                authStatusContainer.innerHTML = `
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-sm font-medium">
+                    ${currentUser.email.charAt(0).toUpperCase()}
+                </div>
+                <span class="text-gray-300 text-sm hidden sm:inline">${currentUser.email}</span>
+                <button id="sign-out-button" class="text-gray-400 hover:text-white transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                </button>
+            </div>
+        `;
+                document.getElementById('sign-out-button').addEventListener('click', signOut);
+            } else {
+                authStatusContainer.innerHTML = `
+            <button id="sign-in-button" class="text-gray-300 hover:text-white transition duration-150">
+                Sign In
+            </button>
+        `;
+                document.getElementById('sign-in-button').addEventListener('click', showAuthModal);
+            }
+        }
+
+        // === ASSISTANT FUNCTIONS ===
+        function initializeAssistants() {
+            // Clear existing assistant buttons
+            assistantSelector.innerHTML = '';
+
+            // Create buttons for each assistant
+            Object.values(ASSISTANTS).forEach(assistant => {
+                const button = document.createElement('button');
+                button.className = `w-full flex items-center space-x-3 px-3 py-2 text-sm font-medium rounded-lg transition duration-150 ${currentAssistant.id === assistant.id ? 'bg-indigo-900 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800'}`;
+                button.innerHTML = `
+            ${assistant.icon}
+            <span>${assistant.name}</span>
+        `;
+                button.addEventListener('click', () => switchAssistant(assistant));
+                assistantSelector.appendChild(button);
+            });
+
+            // Update assistant display
+            updateAssistantDisplay();
+        }
+
+        function switchAssistant(assistant, initialLoad = false) {
+            if (currentAssistant && currentAssistant.id === assistant.id && !initialLoad) return;
+
+            // Save current chat before switching, unless it's a new empty chat
+            if (currentChatId) {
+                saveCurrentChat();
+            }
+
+            currentAssistant = assistant;
+            initializeAssistants();
+            updateAssistantDisplay();
+
+            // Check for the special 'image' assistant
+            if (currentAssistant.isImageGenerator) {
+                showPromptGeneratorPage();
+            } else {
+                showChatInterface();
+                // Load the most recent chat for this assistant, or start a new one
+                const latestChat = allChats
+                    .filter(chat => chat.assistantId === assistant.id)
+                    .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+
+                if (latestChat) {
+                    loadChat(latestChat.id);
+                } else {
+                    startNewChat(assistant.id);
+                }
+            }
+
+            // Update placeholder text
+            queryInput.placeholder = currentAssistant.placeholder;
+            // Hide file upload for image/prompt generator and show for text chats
+            fileUploadButton.classList.toggle('hidden', currentAssistant.isImageGenerator);
+        }
+
+        function updateAssistantDisplay() {
+            assistantTitle.innerHTML = `
+        ${currentAssistant.icon}
+        <span class="ml-2">${currentAssistant.name}</span>
+    `;
+            assistantDescription.textContent = currentAssistant.isImageGenerator ?
+                'Create custom image prompts for AI' :
+                'Ask me anything about your studies';
+        }
+
+        // === CHAT HISTORY MANAGEMENT FUNCTIONS (NEW/UPDATED) ===
+
+        function generateChatId() {
+            return 'chat-' + Math.random().toString(36).substring(2, 9);
+        }
+
+        function loadAllChats() {
+            if (!currentUser) {
+                allChats = [];
+                return;
+            }
+            const storedChats = localStorage.getItem(CHAT_HISTORY_KEY + '_' + currentUser.email);
+            allChats = storedChats ? JSON.parse(storedChats) : [];
+            renderChatList();
+        }
+
+        function saveAllChats() {
+            if (currentUser) {
+                localStorage.setItem(CHAT_HISTORY_KEY + '_' + currentUser.email, JSON.stringify(allChats));
+            }
+        }
+
+        function startNewChat(assistantId = currentAssistant.id) {
+            // 1. Save the previous chat if one was active
+            if (currentChatId) {
+                saveCurrentChat();
+            }
+
+            // 2. Create a new chat object
+            currentChatId = generateChatId();
+            currentChatMessages = [];
+
+            const newChat = {
+                id: currentChatId,
+                assistantId: assistantId,
+                title: 'New Chat',
+                messages: currentChatMessages,
+                timestamp: new Date().toISOString()
+            };
+
+            allChats.unshift(newChat); // Add to the top
+            saveAllChats();
+
+            // 3. Update UI
+            clearChatLog();
+            addMessage('assistant', `Hello! I'm your ${currentAssistant.name}. How can I help you with your studies today?`);
+            renderChatList();
+            showChatInterface();
+        }
+
+        function saveCurrentChat() {
+            const chatIndex = allChats.findIndex(chat => chat.id === currentChatId);
+            if (chatIndex !== -1) {
+                const chat = allChats[chatIndex];
+                chat.messages = currentChatMessages;
+                chat.timestamp = new Date().toISOString();
+
+                // Update title if it's the default 'New Chat'
+                if (chat.title === 'New Chat' && currentChatMessages.length > 0) {
+                    // Use the first user message as the title
+                    const firstUserMessage = currentChatMessages.find(m => m.role === 'user');
+                    if (firstUserMessage) {
+                        chat.title = firstUserMessage.content.substring(0, 30) + (firstUserMessage.content.length > 30 ? '...' : '');
+                    } else {
+                        // Should not happen, but a fallback title
+                        chat.title = `${currentAssistant.name} Chat`;
+                    }
+                }
+
+                // Move the chat to the top of the list for recency
+                const [movedChat] = allChats.splice(chatIndex, 1);
+                allChats.unshift(movedChat);
+
+                saveAllChats();
+                renderChatList();
+            }
+        }
+
+        function loadChat(chatId) {
+            // 1. Save current chat before loading a new one
+            if (currentChatId) {
+                saveCurrentChat();
+            }
+
+            const chatToLoad = allChats.find(chat => chat.id === chatId);
+
+            if (chatToLoad) {
+                // 2. Set current state
+                currentChatId = chatToLoad.id;
+                currentChatMessages = chatToLoad.messages;
+                currentAssistant = ASSISTANTS[chatToLoad.assistantId] || ASSISTANTS.civil;
+
+                // 3. Update UI
+                clearChatLog();
+                // Re-render all messages
+                currentChatMessages.forEach(msg => {
+                    const content = msg.role === 'assistant' && msg.content.includes('<') ? msg.content : msg.content;
+                    addMessageToLog(msg.role, content, true, new Date(msg.timestamp)); // The final 'true' here marks it as content to display as HTML/text
+                });
+                updateAssistantDisplay();
+                initializeAssistants(); // Highlight the correct assistant button
+                renderChatList(); // Highlight the correct chat in the list
+                showChatInterface();
+
+                // Close sidebar on mobile
+                if (window.innerWidth < 768 && isSidebarOpen) {
+                    toggleSidebar();
+                }
+            } else {
+                // If chat is not found, start a new one
+                startNewChat();
+            }
+        }
+
+        function renderChatList() {
+            if (!currentUser) {
+                chatListContainer.innerHTML = '<p class="text-gray-600 text-sm p-3">Sign in to view chat history.</p>';
+                return;
+            }
+
+            const filteredChats = allChats.filter(chat => chat.assistantId === currentAssistant.id);
+
+            if (filteredChats.length === 0) {
+                chatListContainer.innerHTML = '<p class="text-gray-600 text-sm p-3">No chats yet.</p>';
+                return;
+            }
+
+            chatListContainer.innerHTML = '';
+
+            // Sort by most recent
+            filteredChats.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).forEach(chat => {
+                const button = document.createElement('button');
+                button.className = `w-full flex items-center justify-between text-left px-3 py-2 text-sm rounded-lg truncate transition duration-150 group 
+            ${chat.id === currentChatId ? 'bg-indigo-700 text-white font-semibold' : 'text-gray-400 hover:text-white hover:bg-gray-800'}`;
+                button.title = chat.title;
+                button.dataset.chatId = chat.id;
+
+                // Use the assistant's icon for visual grouping
+                const assistantIconHtml = ASSISTANTS[chat.assistantId] ? ASSISTANTS[chat.assistantId].icon : '';
+
+                button.innerHTML = `
+            <span class="flex items-center space-x-2 truncate">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square w-4 h-4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span class="truncate">${chat.title}</span>
+            </span>
+            <button class="delete-chat-button text-gray-500 hover:text-red-500 ml-2 opacity-0 group-hover:opacity-100 transition duration-150 p-1" data-chat-id="${chat.id}" title="Delete Chat">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash-2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            </button>
+        `;
+
+                button.addEventListener('click', (e) => {
+                    if (!e.target.closest('.delete-chat-button')) {
+                        loadChat(chat.id);
+                    }
+                });
+
+                chatListContainer.appendChild(button);
+            });
+
+            // Add event listeners for delete buttons (must be done after rendering)
+            document.querySelectorAll('.delete-chat-button').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Prevent the main button click
+                    const chatIdToDelete = btn.dataset.chatId;
+                    deleteChat(chatIdToDelete);
+                });
+            });
+        }
+
+        function deleteChat(chatId) {
+            if (confirm('Are you sure you want to permanently delete this chat?')) {
+                allChats = allChats.filter(chat => chat.id !== chatId);
+                saveAllChats();
+
+                if (currentChatId === chatId) {
+                    // If the current chat was deleted, start a new one for the current assistant
+                    startNewChat(currentAssistant.id);
+                } else {
+                    // Otherwise, just re-render the list
+                    renderChatList();
+                }
+            }
+        }
+
+        // Override the existing clearChat to use the new history logic
+        function clearChat() {
+            startNewChat(currentAssistant.id);
+        }
+
+        function clearChatLog() {
+            chatLogContainer.innerHTML = '';
+        }
+
+
+        // === CHAT MESSAGE FUNCTIONS (UPDATED) ===
+
+        function addMessage(role, content, isHtml = false) {
+            const timestamp = new Date();
+
+            // Add to current chat history
+            currentChatMessages.push({
+                role,
+                content,
+                timestamp: timestamp.toISOString()
+            });
+
+            addMessageToLog(role, content, isHtml, timestamp);
+
+            // Ensure the chat is saved after every message pair (user and assistant)
+            if (role === 'assistant') {
+                saveCurrentChat();
+            }
+        }
+
+        function addMessageToLog(role, content, isHtml = false, timestamp = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = `message-bubble max-w-[85%] sm:max-w-[75%] px-4 py-3 ${role === 'user' ? 'user-bubble' : 'assistant-bubble'}`;
+
+            if (isHtml) {
+                bubbleDiv.innerHTML = content;
+            } else {
+                // Simple text-to-HTML conversion for safety/display
+                const tempDiv = document.createElement('div');
+                tempDiv.textContent = content;
+                bubbleDiv.innerHTML = tempDiv.innerHTML;
+            }
+
+            // Wrap in prose for markdown styling
+            const proseWrapper = document.createElement('div');
+            proseWrapper.className = 'prose prose-sm text-gray-100 max-w-none';
+            proseWrapper.appendChild(bubbleDiv);
+
+            messageDiv.appendChild(proseWrapper);
+
+            // Add timestamp (if enabled and provided)
+            const settings = JSON.parse(localStorage.getItem('edudesk_settings')) || {};
+            if (settings.timestamps && timestamp) {
+                const timeElement = document.createElement('span');
+                timeElement.className = `text-xs text-gray-500 mt-1 block ${role === 'user' ? 'text-right' : 'text-left'}`;
+                // Simple format: HH:MM
+                timeElement.textContent = timestamp.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                messageDiv.appendChild(timeElement);
+            }
+
+            chatLogContainer.appendChild(messageDiv);
+
+            // Scroll to bottom (if auto-scroll is enabled)
+            if (settings.autoScroll !== false) { // Default to true if setting is not set
+                chatLogContainer.scrollTop = chatLogContainer.scrollHeight;
+            }
+        }
+
+
+        async function handleQuerySubmit(e) {
+            e.preventDefault();
+
+            // Redirect to Prompt Generator if the image assistant is active
+            if (currentAssistant.isImageGenerator) {
+                // This button is only visible on the chat interface, which should be hidden. 
+                // This is a safety check.
+                showPromptGeneratorPage();
+                return;
+            }
+
+            const query = queryInput.value.trim();
+            if (!query) return;
+
+            // ... (rest of the query submission logic remains the same, using currentChatMessages for history)
+
+            // Disable form during processing
+            queryInput.disabled = true;
+            submitButton.disabled = true;
+
+            // Add user message to chat
+            addMessage('user', query);
+
+            // Clear input
+            queryInput.value = '';
+            autoResizeTextarea();
+
+            try {
+                // Show typing indicator
+                const typingIndicator = document.createElement('div');
+                typingIndicator.className = 'flex justify-start';
+                typingIndicator.id = 'typing-indicator';
+                typingIndicator.innerHTML = `
+            <div class="assistant-bubble max-w-[85%] sm:max-w-[75%] px-4 py-3">
+                <div class="flex space-x-2">
+                    <div class="w-2 h-2 rounded-full bg-gray-400 animate-pulse"></div>
+                    <div class="w-2 h-2 rounded-full bg-gray-400 animate-pulse" style="animation-delay: 0.2s"></div>
+                    <div class="w-2 h-2 rounded-full bg-gray-400 animate-pulse" style="animation-delay: 0.4s"></div>
+                </div>
+            </div>
+        `;
+                chatLogContainer.appendChild(typingIndicator);
+                chatLogContainer.scrollTop = chatLogContainer.scrollHeight;
+
+                // Generate response
+                const response = await generateResponse(query);
+
+                // Remove typing indicator
+                document.getElementById('typing-indicator').remove();
+
+                // Add assistant response
+                addMessage('assistant', response, true);
+            } catch (error) {
+                console.error('Error generating response:', error);
+
+                // Remove typing indicator if it exists
+                const typingIndicator = document.getElementById('typing-indicator');
+                if (typingIndicator) typingIndicator.remove();
+
+                // Show error message
+                addMessage('assistant', 'Sorry, I encountered an error while processing your request. Please try again.');
+            } finally {
+                // Re-enable form
+                queryInput.disabled = false;
+                submitButton.disabled = false;
+                queryInput.focus();
+            }
+        }
+
+        async function generateResponse(query) {
+            // For demo purposes, we'll use a mock response if API key is not configured
+            if (!API_KEY || API_KEY === "AIzaSyDa_hETsIslXdMQN2srsKlNmqboQmwGdOQ") {
+                return await generateMockResponse(query);
+            }
+
+            // Build conversation history for the API call
+            const conversation = currentChatMessages.slice(-20).map(msg => ({
+                role: msg.role === 'user' ? 'user' : 'model', // Gemini API uses 'model' for assistant
+                parts: [{
+                    text: msg.content
+                }]
+            }));
+
+            // Add the current user query to the history for the API call
+            conversation.push({
+                role: 'user',
+                parts: [{
+                    text: query
+                }]
+            });
+
+            try {
+                const requestBody = {
+                    contents: conversation,
+                    config: {
+                        systemInstruction: currentAssistant.systemPrompt // Pass the specialized prompt
+                    },
+                    generationConfig: {
+                        temperature: 0.7,
+                        topK: 40,
+                        topP: 0.95,
+                        maxOutputTokens: 1024,
+                    }
+                };
+
+                const response = await fetch(TEXT_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API request failed with status ${response.status}`);
+                }
+
+                const data = await response.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error('Error calling Gemini API:', error);
+                // Fallback to mock response
+                return await generateMockResponse(query);
+            }
+        }
+
+        async function generateMockResponse(query) {
+            // Simulate API delay
+            await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 1000));
+
+            // Generate contextually appropriate mock responses
+            const responses = {
+                civil: [
+                    "Based on civil engineering principles, I would approach this by first analyzing the structural requirements and material specifications. For reinforced concrete design, we typically follow ACI 318 guidelines which specify minimum reinforcement ratios, cover requirements, and detailing practices.",
+                    "In civil engineering projects, safety factors and load combinations are critical considerations. We typically use LRFD (Load and Resistance Factor Design) methodology which considers different load types (dead, live, wind, seismic) with appropriate factors.",
+                    "For construction management, the critical path method (CPM) is essential for scheduling. This involves identifying tasks with zero float that directly impact project completion time. Resource leveling is also important to avoid overallocation."
+                ],
+                school: [
+                    "That's an excellent question! Let me break this down into simpler concepts. First, we need to understand the fundamental principles before applying them to more complex scenarios. For example, in mathematics, understanding **PEMDAS** is key.",
+                    "I'd approach this by starting with the basics and building up to more advanced concepts. Many students find it helpful to visualize the process or use analogies to real-world situations. Think of a circuit like a water hose.",
+                    "This topic connects to several important concepts we've discussed before. Let me explain how they relate and why understanding these connections will help you master the material."
+                ],
+                code: [
+                    "Here's a solution for your coding problem. I'll provide a clean implementation with proper comments and error handling:\n\n```python\ndef calculate_fibonacci(n):\n    \"\"\"Calculates the Nth Fibonacci number.\"\"\"\n    if n <= 1:\n        return n\n    a, b = 0, 1\n    for _ in range(2, n + 1):\n        a, b = b, a + b\n    return b\n```",
+                    "Let me break down this code problem into manageable steps. First, we need to understand the requirements and constraints before writing the actual implementation.",
+                    "For this programming challenge, I recommend using an efficient algorithm with good time complexity. Here's an implementation that follows best practices:"
+                ],
+                image: [
+                    // Should not be called, but a fallback is good
+                    "Please use the Prompt Generator page for creating image prompts."
+                ]
+            };
+
+            const assistantResponses = responses[currentAssistant.id] || responses.civil;
+            return assistantResponses[Math.floor(Math.random() * assistantResponses.length)];
+        }
+
+        function handleFileUpload(e) {
+            const files = e.target.files;
+            if (files.length === 0) return;
+
+            fileStatus.innerHTML = '';
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const fileElement = document.createElement('div');
+                fileElement.className = 'inline-flex items-center space-x-1 bg-gray-700 px-2 py-1 rounded-lg text-xs';
+                fileElement.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+            <span>${file.name}</span>
+        `;
+                fileStatus.appendChild(fileElement);
+            }
+
+            // Reset file input
+            fileInput.value = '';
+        }
+
+
+        // === EVENT LISTENERS (UNCHANGED) ===
+        function initializeEventListeners() {
+            // Sidebar toggle
+            sidebarToggle.addEventListener('click', toggleSidebar);
+
+            // Sidebar overlay
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            // Query form submission
+            queryForm.addEventListener('submit', handleQuerySubmit);
+
+            // File upload button
+            fileUploadButton.addEventListener('click', () => fileInput.click());
+
+            // File input change
+            fileInput.addEventListener('change', handleFileUpload);
+
+            // New chat button (UPDATED to use startNewChat)
+            newChatButton.addEventListener('click', clearChat);
+
+            // Auth form submission
+            authForm.addEventListener('submit', handleAuthSubmit);
+
+            // Auth mode toggle
+            authToggleButton.addEventListener('click', toggleAuthMode);
+
+            // Settings and prompt generator buttons
+            settingsButton.addEventListener('click', showSettingsPage);
+            // promptGeneratorButton.addEventListener('click', showPromptGeneratorPage); // Kept for safety, though now linked via assistant
+
+            // Back to chat buttons
+            backToChatButton.addEventListener('click', showChatInterface);
+            backToChatFromPromptButton.addEventListener('click', showChatInterface);
+
+            // Generate prompt button
+            generatePromptButton.addEventListener('click', generatePrompt);
+
+            // Auto-resize textarea
+            queryInput.addEventListener('input', autoResizeTextarea);
+
+            // Settings toggles
+            document.getElementById('dark-mode-toggle').addEventListener('change', handleSettingChange);
+            document.getElementById('auto-scroll-toggle').addEventListener('change', handleSettingChange);
+            document.getElementById('timestamps-toggle').addEventListener('change', handleSettingChange);
+            document.getElementById('save-history-toggle').addEventListener('change', handleSettingChange);
+            document.getElementById('font-size-select').addEventListener('change', handleSettingChange);
+            document.getElementById('history-limit-select').addEventListener('change', handleSettingChange);
+            document.getElementById('clear-data-button').addEventListener('click', clearAllData);
+
+            // Keyboard shortcuts (UPDATED)
+            document.addEventListener('keydown', handleKeyboardShortcuts);
+
+            // Window resize handler
+            window.addEventListener('resize', handleWindowResize);
+        }
+
+
+        function toggleSidebar() {
+            if (window.innerWidth >= 768) {
+                // Desktop behavior
+                isDesktopSidebarOpen = !isDesktopSidebarOpen;
+                if (isDesktopSidebarOpen) {
+                    document.body.classList.remove('sidebar-closed-desktop');
+                } else {
+                    document.body.classList.add('sidebar-closed-desktop');
+                }
+            } else {
+                // Mobile behavior
+                isSidebarOpen = !isSidebarOpen;
+                if (isSidebarOpen) {
+                    sidebar.classList.add('is-open');
+                    sidebarOverlay.classList.remove('hidden');
+                    setTimeout(() => {
+                        sidebarOverlay.classList.add('opacity-50');
+                    }, 10);
+                } else {
+                    sidebar.classList.remove('is-open');
+                    sidebarOverlay.classList.remove('opacity-50');
+                    setTimeout(() => {
+                        sidebarOverlay.classList.add('hidden');
+                    }, 300);
+                }
+            }
+        }
+
+        function handleWindowResize() {
+            if (window.innerWidth >= 768) {
+                // Desktop: ensure sidebar is visible and overlay is hidden
+                sidebar.classList.add('is-open');
+                sidebarOverlay.classList.add('hidden');
+                sidebarOverlay.classList.remove('opacity-50');
+            } else {
+                // Mobile: ensure sidebar is hidden initially
+                sidebar.classList.remove('is-open');
+                sidebarOverlay.classList.add('hidden');
+                sidebarOverlay.classList.remove('opacity-50');
+            }
+        }
+
+        function autoResizeTextarea() {
+            queryInput.style.height = 'auto';
+            queryInput.style.height = (queryInput.scrollHeight) + 'px';
+        }
+
+        function handleKeyboardShortcuts(e) {
+            // Ctrl + / or Cmd + / to toggle sidebar
+            if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+                e.preventDefault();
+                toggleSidebar();
+            }
+
+            // Ctrl + 3 or Cmd + 3 to start a new chat (NEW)
+            if ((e.ctrlKey || e.metaKey) && e.key === '3') {
+                e.preventDefault();
+                clearChat();
+            }
+
+            // Escape key to close sidebar on mobile
+            if (e.key === 'Escape' && window.innerWidth < 768 && isSidebarOpen) {
+                toggleSidebar();
+            }
+        }
+
+
+        // === SETTINGS FUNCTIONS (UPDATED clearAllData) ===
+
+        function initializeSettings() {
+            // Load saved settings from localStorage
+            const settings = JSON.parse(localStorage.getItem('edudesk_settings')) || {};
+
+            // Apply saved settings
+            if (settings.darkMode !== undefined) {
+                document.getElementById('dark-mode-toggle').checked = settings.darkMode;
+                applyDarkMode(settings.darkMode);
+            }
+
+            if (settings.autoScroll !== undefined) {
+                document.getElementById('auto-scroll-toggle').checked = settings.autoScroll;
+            }
+
+            if (settings.timestamps !== undefined) {
+                document.getElementById('timestamps-toggle').checked = settings.timestamps;
+            }
+
+            if (settings.saveHistory !== undefined) {
+                document.getElementById('save-history-toggle').checked = settings.saveHistory;
+            }
+
+            if (settings.fontSize) {
+                document.getElementById('font-size-select').value = settings.fontSize;
+                applyFontSize(settings.fontSize);
+            }
+
+            if (settings.historyLimit) {
+                document.getElementById('history-limit-select').value = settings.historyLimit;
+            }
+        }
+
+        function handleSettingChange(e) {
+            const settingId = e.target.id;
+            const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+
+            // Apply the setting immediately
+            switch (settingId) {
+                case 'dark-mode-toggle':
+                    applyDarkMode(value);
+                    break;
+                case 'font-size-select':
+                    applyFontSize(value);
+                    break;
+                    // Other settings would be applied here
+            }
+
+            // Save settings to localStorage
+            saveSettings();
+        }
+
+        function applyDarkMode(isDark) {
+            if (isDark) {
+                document.body.classList.add('bg-gray-900', 'text-gray-100');
+                document.body.classList.remove('bg-gray-100', 'text-gray-900');
+            } else {
+                document.body.classList.remove('bg-gray-900', 'text-gray-100');
+                document.body.classList.add('bg-gray-100', 'text-gray-900');
+            }
+        }
+
+        function applyFontSize(size) {
+            const sizes = {
+                small: '0.875rem',
+                medium: '1rem',
+                large: '1.125rem'
+            };
+
+            document.body.style.fontSize = sizes[size] || '1rem';
+        }
+
+        function saveSettings() {
+            const settings = {
+                darkMode: document.getElementById('dark-mode-toggle').checked,
+                autoScroll: document.getElementById('auto-scroll-toggle').checked,
+                timestamps: document.getElementById('timestamps-toggle').checked,
+                saveHistory: document.getElementById('save-history-toggle').checked,
+                fontSize: document.getElementById('font-size-select').value,
+                historyLimit: document.getElementById('history-limit-select').value
+            };
+
+            localStorage.setItem('edudesk_settings', JSON.stringify(settings));
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all data? This action cannot be undone. This includes all settings, chat history, and user data.')) {
+                localStorage.clear(); // Clear everything (users, current user, settings, all chat history)
+                currentUser = null;
+                allChats = [];
+                currentChatMessages = [];
+                currentChatId = null;
+
+                clearChatLog();
+                updateAuthUI();
+                initializeSettings();
+                renderChatList();
+                showAuthModal(); // Force sign in after clearing everything
+                alert('All application data has been permanently cleared. Please sign in again.');
+            }
+        }
+
+
+        // === PAGE NAVIGATION (UPDATED) ===
+        function showSettingsPage() {
+            chatInterface.classList.add('hidden');
+            promptGeneratorPage.classList.add('hidden');
+            settingsPage.classList.remove('hidden');
+
+            // Close sidebar on mobile
+            if (window.innerWidth < 768 && isSidebarOpen) {
+                toggleSidebar();
+            }
+        }
+
+        function showPromptGeneratorPage() {
+            chatInterface.classList.add('hidden');
+            settingsPage.classList.add('hidden');
+            promptGeneratorPage.classList.remove('hidden');
+
+            // Close sidebar on mobile
+            if (window.innerWidth < 768 && isSidebarOpen) {
+                toggleSidebar();
+            }
+        }
+
+        function showChatInterface() {
+            settingsPage.classList.add('hidden');
+            promptGeneratorPage.classList.add('hidden');
+            chatInterface.classList.remove('hidden');
+
+            // Ensure the assistant is a text-based one when showing chat interface
+            if (currentAssistant.isImageGenerator) {
+                // Fallback to the first text assistant if Image Generator is selected
+                const firstTextAssistant = ASSISTANTS[Object.keys(ASSISTANTS).find(key => !ASSISTANTS[key].isImageGenerator)];
+                switchAssistant(firstTextAssistant);
+                // Important: loadChat or startNewChat is now handled inside switchAssistant.
+            }
+
+            // Close sidebar on mobile
+            if (window.innerWidth < 768 && isSidebarOpen) {
+                toggleSidebar();
+            }
+        }
+
+        // === PROMPT GENERATOR FUNCTIONS (UNCHANGED) ===
+        function initializePromptGenerator() {
+            // Set up example prompt click handlers
+            document.querySelectorAll('.prompt-example').forEach(example => {
+                example.addEventListener('click', function() {
+                    const exampleText = this.querySelector('p').textContent;
+                    basicIdeaInput.value = exampleText.split(',')[0].trim(); // Use the first part as basic idea
+                    generatePrompt();
+                });
+            });
+
+            // Set up copy button
+            copyButton.addEventListener('click', copyPromptToClipboard);
+        }
+
+        function generatePrompt() {
+            const basicIdea = basicIdeaInput.value.trim();
+            if (!basicIdea) {
+                alert('Please enter a basic idea for your image.');
+                return;
+            }
+
+            // Show loading state
+            generatePromptButton.disabled = true;
+            generatePromptButton.textContent = 'Generating...';
+
+            // Get all selected options
+            const style = document.getElementById('style-select').value;
+            const medium = document.getElementById('medium-select').value;
+            const lighting = document.getElementById('lighting-select').value;
+            const artist = document.getElementById('artist-select').value;
+            const colorScheme = document.getElementById('color-scheme-select').value;
+            const composition = document.getElementById('composition-select').value;
+
+            // Simulate API call with timeout
+            setTimeout(() => {
+                // Generate the prompt based on selections
+                let prompt = `${basicIdea}, ${style} style, ${medium}, ${lighting}, ${colorScheme} color scheme, ${composition}`;
+
+                if (artist) {
+                    prompt += `, in the style of ${artist}`;
+                }
+
+                // Add quality indicators
+                prompt += ', highly detailed, professional, award-winning';
+
+                // Display the generated prompt
+                promptText.textContent = prompt;
+                copyButton.classList.remove('hidden');
+
+                // Reset button
+                generatePromptButton.disabled = false;
+                generatePromptButton.textContent = 'Generate Prompt';
+            }, 1000);
+        }
+
+        function copyPromptToClipboard() {
+            const promptText = document.querySelector('.prompt-text').textContent;
+
+            navigator.clipboard.writeText(promptText).then(() => {
+                // Show copied feedback
+                const originalText = copyButton.innerHTML;
+                copyButton.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+
+                setTimeout(() => {
+                    copyButton.innerHTML = originalText;
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy prompt: ', err);
+                alert('Failed to copy prompt to clipboard.');
+            });
+        }
+    </script>
+</body>
+
+</html>
